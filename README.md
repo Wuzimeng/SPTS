@@ -4,11 +4,9 @@
 
   <sup>1</sup> School of Computer Science and Engineering, Beihang University <br>
   <sup>2</sup>State Key Laboratory of Virtual Reality Technology and Systems, Beihang University
-</div>
 
-- English: [README.md](README.md)
-- 中文版说明: [README_zh.md](README_zh.md)
-- Paper: [https://arxiv.org/abs/2601.13155](https://arxiv.org/abs/2601.13155)
+  📝 Paper: https://arxiv.org/abs/2601.13155
+</div>
 
 ## Introduction
 We propose **SPTS** (Self-Predictive Token Skipping), a training-free framework for efficient long-context LLM inference. Specifically, motivated by the thought of *probing the influence of targeted skipping layers*, we design two component-specific strategies for selective token skipping: Partial Attention Probing (PAP) for multi-head attention, which selects informative tokens by performing partial forward attention computation, and Low-rank Transformation Probing (LTP) for feed forward network, which constructs a low-rank proxy network to predict token transformations. Furthermore, a Multi-Stage Delayed Pruning (MSDP) strategy reallocates the skipping budget and progressively prunes redundant tokens across layers.
