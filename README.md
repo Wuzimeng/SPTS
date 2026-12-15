@@ -188,15 +188,10 @@ Run the following scripts from the `SPTS/` directory. Set `CUDA_VISIBLE_DEVICES`
 
 For a quick start to evaluate the full model performace on LongBench, run:
 
-**LLaMA:**
-
 ```bash
+# LLaMA:
 bash scripts/run_fullmodel_llama.sh
-```
-
-**Qwen:**
-
-```bash
+# Qwen:
 bash scripts/run_fullmodel_qwen2.sh
 ```
 
@@ -204,15 +199,10 @@ bash scripts/run_fullmodel_qwen2.sh
 
 For a quick start to evaluate the model performace with SPTS on LongBench, run:
 
-**LLaMA:**
-
 ```bash
+# LLaMA:
 bash scripts/run_SPTS_llama.sh
-```
-
-**Qwen:**
-
-```bash
+# Qwen:
 bash scripts/run_SPTS_qwen2.sh
 ```
 
@@ -231,15 +221,10 @@ The `flops` field is currently a placeholder for LLaMA/Qwen.
 
 The pre-extracted intermediate-dimension files for LLaMA and Qwen are provided in `data/` to facilitate the construction of the low-rank proxy network. To regenerate these files, you can run:
 
-**LLaMA:**
-
 ```bash
-CUDA_VISIBLE_DEVICES=0 bash scripts/prepare_lowrank_ffn_llama.sh
-```
-
-**Qwen:**
-
-```bash
+# LLaMA:
+bash scripts/prepare_lowrank_ffn_llama.sh
+# Qwen:
 bash scripts/prepare_lowrank_ffn_qwen2.sh
 ```
 
@@ -250,16 +235,11 @@ By default, it will sequentially:
 
 This enables utilizing the low-rank proxy network for token skipping in FFN as:
 
-**LLaMA:**
-
 ```bash
+  # LLaMA:
   --low_rank --rank 192 \
   --intermid_file data/Llama-3.1-8B-Instruct/reduced_interdim_512.json
-```
-
-**Qwen:**
-
-```bash
+  # Qwen:
   --low_rank --rank 256 \
   --intermid_file data/Qwen2.5-7B-Instruct/reduced_interdim_1024.json
 ```
