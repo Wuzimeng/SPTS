@@ -6,9 +6,6 @@ import types
 import json
 
 from transformers import AutoTokenizer, LlamaTokenizer, AutoModelForCausalLM
-from modeling_openpangu_dense import PanguEmbeddedForCausalLM
-from modeling_llama import LlamaForCausalLM
-from modeling_qwen2 import Qwen2ForCausalLM
 from tqdm import tqdm
 import numpy as np
 import random
@@ -313,16 +310,19 @@ def load_model_and_tokenizer(path, model_name, device):
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
         model = AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
     elif "llama2" in model_name:
+        from modeling_llama import LlamaForCausalLM
         tokenizer = LlamaTokenizer.from_pretrained(path)
         model = LlamaForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16).to(device)
     elif "Llama-3.1-8B-Instruct" in model_name:
+        from modeling_llama import LlamaForCausalLM
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
         model = LlamaForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
     elif "openPangu" in model_name:
+        from modeling_openpangu_dense import PanguEmbeddedForCausalLM
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True, use_fast=False,local_files_only=True)
-        #model = AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16,device_map=None,local_files_only=True).to(device)
         model = PanguEmbeddedForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
     elif "Qwen2.5-7B-Instruct" in model_name:
+        from modeling_qwen2 import Qwen2ForCausalLM
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
         model = Qwen2ForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
         

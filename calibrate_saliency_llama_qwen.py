@@ -146,7 +146,7 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
                 hidden_states = decoder_layer.input_layernorm(hidden_states)
 
                 # Self Attention
-                hidden_states, self_attn_weights, present_key_value,attn_score, qk_states = decoder_layer.self_attn(
+                hidden_states = decoder_layer.self_attn(
                     hidden_states=hidden_states,
                     attention_mask=causal_mask,
                     position_ids=position_ids,
@@ -155,7 +155,7 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
                     use_cache=use_cache,
                     cache_position=None,
                     position_embeddings=position_embeddings,
-                )
+                )[0]
                 hidden_states = residual + hidden_states
 
                 # Fully Connected
@@ -234,7 +234,7 @@ if __name__ == '__main__':
 
     model2path = json.load(open("config/model2path.json", "r"))
     model2maxlen = json.load(open("config/model2maxlen.json", "r"))
-    device = torch.device('cuda' if torch.npu.is_available() else 'cpu')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model_name = args.model
     # define your model
     max_length = model2maxlen[model_name]

@@ -148,7 +148,7 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
                 hidden_states = decoder_layer.input_layernorm(hidden_states)
 
                 # Self Attention
-                hidden_states, self_attn_weights, present_key_value,attn_score, qk_states,cos,sin = decoder_layer.self_attn(
+                hidden_states = decoder_layer.self_attn(
                     hidden_states=hidden_states,
                     attention_mask=None,
                     position_ids=position_ids,
@@ -157,7 +157,7 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
                     use_cache=use_cache,
                     cache_position=None,
                     position_embeddings=position_embeddings,
-                )
+                )[0]
                 hidden_states = residual + hidden_states
 
                 # Fully Connected

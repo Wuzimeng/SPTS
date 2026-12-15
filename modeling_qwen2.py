@@ -329,7 +329,7 @@ class Qwen2Attention(nn.Module):
             cos, sin = self.rotary_emb(value_states, position_ids)
         else:
             cos, sin = position_embeddings
-        query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin, position_ids, selected_position_ids)
+        query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin)
 
         if past_key_value is not None:
             cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}  # Specific to RoPE models
@@ -595,8 +595,7 @@ class Qwen2SdpaAttention(Qwen2Attention):
                 cos, sin = self.rotary_emb(value_states, position_ids)
             else:
                 cos, sin = position_embeddings
-            #query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin)
-            query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin,position_ids, selected_position_ids)
+            query_states, key_states = apply_rotary_pos_emb(query_states, key_states, cos, sin, position_ids, selected_position_ids=selected_position_ids)
 
         if past_key_value is not None:
             cache_kwargs = {"sin": sin, "cos": cos, "cache_position": cache_position}  # Specific to RoPE models
