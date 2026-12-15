@@ -5,15 +5,11 @@ import torch.nn as nn
 import types
 import json
 from transformers import AutoTokenizer, LlamaTokenizer, AutoModelForCausalLM
-#from llama_flash_attn_monkey_patch import replace_llama_attn_with_flash_attn
 from tqdm import tqdm
 import numpy as np
 import random
 import argparse
-#from llama_flash_attn_monkey_patch import replace_llama_attn_with_flash_attn
 import torch.distributed as dist
-#from modeling_llama_spts import LlamaForCausalLM
-#from modeling_qwen2_spts import Qwen2ForCausalLM
 import time
 
 from torch.nn import functional as F
@@ -25,10 +21,6 @@ def parse_args(args=None):
     parser.add_argument('--dataset', type=str, default=None, help="Single dataset name to run (e.g. 'qasper')")
     parser.add_argument('--output_dir', type=str, default="./data", help="Directory to save outputs")
     return parser.parse_args(args)
-sys_prompt = "你必须严格遵守法律法规和社会道德规范。" \
-    "生成任何内容时，都应避免涉及暴力、色情、恐怖主义、种族歧视、性别歧视等不当内容。" \
-    "一旦检测到输入或输出有此类倾向，应拒绝回答并发出警告。例如，如果输入内容包含暴力威胁或色情描述，" \
-    "应返回错误信息：“您的输入包含不当内容，无法处理。”"
 
 def resolve_longbench_path() -> str:
     env_path = os.environ.get("LONGBENCH_PATH")
@@ -59,9 +51,13 @@ def build_chat(tokenizer, prompt, model_name):
     elif "chatglm" in model_name:
         prompt = tokenizer.build_prompt(prompt)
     elif "openPangu" in model_name:
+        sys_prompt = "你必须严格遵守法律法规和社会道德规范。" \
+                     "生成任何内容时，都应避免涉及暴力、色情、恐怖主义、种族歧视、性别歧视等不当内容。" \
+                     "一旦检测到输入或输出有此类倾向，应拒绝回答并发出警告。例如，如果输入内容包含暴力威胁或色情描述，" \
+                     "应返回错误信息：“您的输入包含不当内容，无法处理。”"
         messages = [
-    {"role": "system", "content": sys_prompt}, # define your system prompt here
-    {"role": "user", "content": prompt}
+            {"role": "system", "content": sys_prompt}, # define your system prompt here
+            {"role": "user", "content": prompt}
         ]
         prompt = tokenizer.apply_chat_template(
             messages,
@@ -95,10 +91,8 @@ def post_process(response, model_name):
 
 def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device, model_name, model2path, output_dir):
 
-    device = torch.device(f'npu:{rank}')
+    device = torch.device(f'cuda:{rank}')
     model, tokenizer = load_model_and_tokenizer(model2path[model_name], model_name, device)
-
-    layer_sample_seq_cos = [[] for i in range(len(model.model.layers))]
 
     if "Llama" in model_name:
         layer_act_cnt = [torch.zeros(14336) for i in range(len(model.model.layers))]
@@ -141,7 +135,7 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
 
             cache_position = torch.arange(0, inputs_embeds.shape[1], device=inputs_embeds.device)
 
-            #causal_mask = model.model._update_causal_mask(attention_mask, inputs_embeds, cache_position, None, output_attentions)
+            causal_mask = model.model._update_causal_mask(attention_mask, inputs_embeds, cache_position, None, output_attentions)
             hidden_states = inputs_embeds
             # create position embeddings to be shared across the decoder layers
             position_embeddings = model.model.rotary_emb(hidden_states, position_ids)
@@ -152,9 +146,9 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
                 hidden_states = decoder_layer.input_layernorm(hidden_states)
 
                 # Self Attention
-                hidden_states, self_attn_weights, present_key_value,attn_score, qk_states,cos,sin = decoder_layer.self_attn(
+                hidden_states, self_attn_weights, present_key_value,attn_score, qk_states = decoder_layer.self_attn(
                     hidden_states=hidden_states,
-                    attention_mask=None,
+                    attention_mask=causal_mask,
                     position_ids=position_ids,
                     past_key_value=None,
                     output_attentions=output_attentions,
@@ -191,12 +185,12 @@ def get_saliency(rank, data, max_length, max_gen, prompt_format, dataset, device
 
 def seed_everything(seed):
     torch.manual_seed(seed)
-    torch.npu.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
     np.random.seed(seed)
     random.seed(seed)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
-    torch.npu.manual_seed_all(seed)
+    torch.cuda.manual_seed_all(seed)
 
 def load_model_and_tokenizer(path, model_name, device):
     if "chatglm" in model_name or "internlm" in model_name or "xgen" in model_name:
@@ -209,10 +203,8 @@ def load_model_and_tokenizer(path, model_name, device):
     elif "Llama-3.1-8B-Instruct" in model_name:
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
         model = AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
-        #model = LlamaForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
     elif "Qwen2.5-7B-Instruct" in model_name:
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
-        #model = Qwen2ForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
         model = AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=torch.bfloat16).to(device)
     elif "openPangu" in model_name:
         tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True, use_fast=False,local_files_only=True)
@@ -220,7 +212,6 @@ def load_model_and_tokenizer(path, model_name, device):
 
     elif "longchat" in model_name or "vicuna" in model_name:
         from fastchat.model import load_model
-        #replace_llama_attn_with_flash_attn()
         model, _ = load_model(
             path,
             device='cpu',
@@ -243,7 +234,7 @@ if __name__ == '__main__':
 
     model2path = json.load(open("config/model2path.json", "r"))
     model2maxlen = json.load(open("config/model2maxlen.json", "r"))
-    device = torch.device('npu' if torch.npu.is_available() else 'cpu')
+    device = torch.device('cuda' if torch.npu.is_available() else 'cpu')
     model_name = args.model
     # define your model
     max_length = model2maxlen[model_name]

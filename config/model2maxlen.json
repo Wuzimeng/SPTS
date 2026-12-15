@@ -1,5 +1,6 @@
 {
     "Llama-3.1-8B-Instruct": 120000,
+    "Qwen2.5-7B-Instruct": 120000,
     "llama2-7b-chat-4k": 3500,
     "longchat-v1.5-7b-32k": 31500,
     "xgen-7b-8k": 7500,

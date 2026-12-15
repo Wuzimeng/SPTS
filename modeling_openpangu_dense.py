@@ -408,9 +408,7 @@ class PanguEmbeddedDecoderLayer(GradientCheckpointingLayer):
         use_cache: Optional[bool] = False,
         cache_position: Optional[torch.LongTensor] = None,
         position_embeddings: Optional[tuple[torch.Tensor, torch.Tensor]] = None,  # necessary, but kept here for BC
-        top_attn_indices: Optional[torch.Tensor] = None,
         selected_position_ids: Optional[int] = None, # original position ids for compressed key value states
-        output_mha_hidden_states: Optional[bool] = False,
         **kwargs: Unpack[FlashAttentionKwargs],
     ) -> tuple[torch.FloatTensor, Optional[tuple[torch.FloatTensor, torch.FloatTensor]]]:
         
@@ -418,7 +416,6 @@ class PanguEmbeddedDecoderLayer(GradientCheckpointingLayer):
         
         residual = hidden_states
         hidden_states = self.input_layernorm(hidden_states)
-
         
         # Self Attention
         hidden_states, self_attn_weights,present_key_value,attn_score,qk_states,cos,sin = self.self_attn(
@@ -660,7 +657,6 @@ class PanguEmbeddedModel(PanguEmbeddedPreTrainedModel):
         all_self_attns = () if output_attentions else None
 
         self.flops = 0 
-        top_attn_indices = None
 
         if self.config.multilayer_attn_static:
             prev_attn_weights = None
@@ -668,7 +664,6 @@ class PanguEmbeddedModel(PanguEmbeddedPreTrainedModel):
         for idx,decoder_layer in enumerate(self.layers[: self.config.num_hidden_layers]):
             if output_hidden_states:
                 all_hidden_states += (hidden_states,)
-            pre_attn_hidden_states = hidden_states
             
             layer_outputs = decoder_layer(
                 hidden_states,
@@ -679,17 +674,13 @@ class PanguEmbeddedModel(PanguEmbeddedPreTrainedModel):
                 use_cache=use_cache,
                 cache_position=cache_position,
                 position_embeddings=position_embeddings,
-                top_attn_indices=top_attn_indices,
                 selected_position_ids=selected_position_ids if past_key_values.get_seq_length(0) <= inputs_embeds.shape[1] and use_cache else None,
-                output_mha_hidden_states = False,
                 **flash_attn_kwargs,
             )
             
             self.flops += decoder_layer.flops
 
-            
             hidden_states = layer_outputs[0]
-
 
             if use_cache:
                 next_decoder_cache = layer_outputs[2]
@@ -828,18 +819,18 @@ class PanguEmbeddedForCausalLM(PanguEmbeddedPreTrainedModel, GenerationMixin):
         if self.config.test_speed:
             end.record()
             torch_npu.npu.synchronize(device)
-        if input_ids != None and input_ids.shape[1] > 1:
-            prefill_time_ms = start.elapsed_time(end)          # 毫秒
-            self.prefill_time_ms = prefill_time_ms
-            self.decode_time_ms = 0
-            self.decode_token_num = 0
-            self.e2e_time_ms = prefill_time_ms
-        else:
-            decode_time_ms = start.elapsed_time(end)          # 毫秒
-            self.e2e_time_ms += decode_time_ms
-            if self.decode_token_num < 128:
-                self.decode_time_ms += decode_time_ms
-                self.decode_token_num += 1
+            if input_ids != None and input_ids.shape[1] > 1:
+                prefill_time_ms = start.elapsed_time(end)          # 毫秒
+                self.prefill_time_ms = prefill_time_ms
+                self.decode_time_ms = 0
+                self.decode_token_num = 0
+                self.e2e_time_ms = prefill_time_ms
+            else:
+                decode_time_ms = start.elapsed_time(end)          # 毫秒
+                self.e2e_time_ms += decode_time_ms
+                if self.decode_token_num < 128:
+                    self.decode_time_ms += decode_time_ms
+                    self.decode_token_num += 1
 
         self.config.flops += self.model.flops
         hidden_states = outputs.last_hidden_state

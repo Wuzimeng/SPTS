@@ -7,6 +7,8 @@ import json
 
 from transformers import AutoTokenizer, LlamaTokenizer, AutoModelForCausalLM
 from modeling_openpangu_dense import PanguEmbeddedForCausalLM
+from modeling_llama import LlamaForCausalLM
+from modeling_qwen2 import Qwen2ForCausalLM
 from tqdm import tqdm
 import numpy as np
 import random
@@ -58,7 +60,7 @@ def build_chat(tokenizer, prompt, model_name):
         prompt = tokenizer.build_chat_input(prompt)
     if "Llama-3.1-8B-Instruct" in model_name:
         # print("======== llama3 build chat ========")
-        #prompt = f"<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{prompt}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
+        # prompt = f"<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n{prompt}<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
         messages = [{"role": "user", "content": prompt}]
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, return_tensors="pt")
     elif "qwen" in model_name or "Qwen2.5-7B-Instruct" in model_name:
@@ -164,7 +166,11 @@ def prepare_ffn_lowrank(model, rank=128, dtype=torch.bfloat16, patterns=('mlp','
 
 def get_pred(rank, data, max_length, max_gen, prompt_format, dataset, device, model_name, model2path, out_path, args):
 
-    device = torch.device(f'npu:{rank}')
+    if hasattr(torch, "npu") and torch.npu.is_available():
+        device = torch.device(f"npu:{rank}")
+    elif torch.cuda.is_available():
+        device = torch.device(f"cuda:{rank}")
+    
     model, tokenizer = load_model_and_tokenizer(model2path[model_name], model_name, device)
 
     # Must be setted with the highest priority
@@ -289,12 +295,18 @@ def get_pred(rank, data, max_length, max_gen, prompt_format, dataset, device, mo
 
 def seed_everything(seed):
     torch.manual_seed(seed)
-    torch.npu.manual_seed(seed)
     np.random.seed(seed)
     random.seed(seed)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
-    torch.npu.manual_seed(seed)
+    
+    # NPU
+    if hasattr(torch, "npu") and torch.npu.is_available():
+        torch.npu.manual_seed_all(seed)
+
+    # CUDA
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 def load_model_and_tokenizer(path, model_name, device):
     if "chatglm" in model_name or "internlm" in model_name or "xgen" in model_name:
@@ -338,7 +350,7 @@ if __name__ == '__main__':
     model2path = json.load(open("config/model2path.json", "r"))
     model2maxlen = json.load(open("config/model2maxlen.json", "r"))
     
-    device = torch.device('npu' if torch.npu.is_available() else 'cpu')
+    device = torch.device("npu" if hasattr(torch, "npu") and torch.npu.is_available() else "cuda" if torch.cuda.is_available() else "cpu")
     
     model_name = args.model
     

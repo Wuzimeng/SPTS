@@ -1,5 +1,6 @@
 {
     "Llama-3.1-8B-Instruct": "path/to/Llama-3.1-8B-Instruct", 
+    "Qwen2.5-7B-Instruct": "path/to/Qwen2.5-7B-Instruct",
     "llama2-7b-chat-4k": "meta-llama/Llama-2-7b-chat-hf",
     "longchat-v1.5-7b-32k": "lmsys/longchat-7b-v1.5-32k",
     "xgen-7b-8k": "Salesforce/xgen-7b-8k-inst",
@@ -10,5 +11,4 @@
     "vicuna-v1.5-7b-16k": "lmsys/vicuna-7b-v1.5-16k",
     "openPangu-Embedded-1B-V1.1": "../openPangu-Embedded-1B-V1.1",
     "openPangu-Embedded-7B-V1.1": "path/to/openPangu-Embedded-7B-V1.1"
-    
 }

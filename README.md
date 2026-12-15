@@ -11,19 +11,18 @@
 ## Introduction
 We propose **SPTS** (Self-Predictive Token Skipping), a training-free framework for efficient long-context LLM inference. Specifically, motivated by the thought of *probing the influence of targeted skipping layers*, we design two component-specific strategies for selective token skipping: Partial Attention Probing (PAP) for multi-head attention, which selects informative tokens by performing partial forward attention computation, and Low-rank Transformation Probing (LTP) for feed forward network, which constructs a low-rank proxy network to predict token transformations. Furthermore, a Multi-Stage Delayed Pruning (MSDP) strategy reallocates the skipping budget and progressively prunes redundant tokens across layers.
 Extensive experiments demonstrate the effectiveness of our method, achieving up to 2.46× and 2.29× speedups for prefilling and end-to-end generation, respectively, while maintaining state-of-the-art model performance.
-The source code will be publicly available upon paper acceptance.
 
 ## TODO List
 
 - ✅ Open-source the implementation on openPangu (Ascend platform).
-- 🔜 Open-source the implementation on LLaMA/Qwen (NVIDIA GPUs).
+- ✅ Open-source the implementation on LLaMA/Qwen (NVIDIA GPUs).
 
 ## Codebase Overview
 
 - `SPTS/`
   - `scripts/run_SPTS_pangu.sh`: Run SPTS (our method) and perform evaluation.
-  - `scripts/run_fullmodel.sh`: Run the full model baseline (only with FlashAttention) and perform evaluation.
-  - `scripts/prepare_lowrank_ffn.sh`: Generate the intermediate-dimension index file (`intermid_file`) for low-rank FFN.
+  - `scripts/run_fullmodel_pangu.sh`: Run the full model baseline (only with FlashAttention) and perform evaluation.
+  - `scripts/prepare_lowrank_ffn_pangu.sh`: Generate the intermediate-dimension index file (`intermid_file`) for low-rank FFN.
   - `pred.py`: Inference entry.
   - `eval.py`: Evaluate the generated outputs on LongBench (`--report_detail` supports detailed summarization on all subsets).
   - `modeling_openpangu_dense.py` / `configuration_openpangu_dense.py`: Modified files for openPangu to support our method.
@@ -72,7 +71,7 @@ export LONGBENCH_PATH=/abs/path/to/LongBench
 
 For a quick start to evaluate the full model performace on LongBench, run:
 ```bash
-bash scripts/run_fullmodel.sh
+bash scripts/run_fullmodel_pangu.sh
 ```
 
 ### Quick Start with SPTS (Our Method)
@@ -91,7 +90,7 @@ Outputs are stored in the following directory:
 ### More Details
 We have released the pre-extracted intermediate-dimension files for openPangu to facilitate the construction of the low-rank proxy network. To regenerate these files, you can run:
 ```bash
-bash scripts/prepare_lowrank_ffn.sh
+bash scripts/prepare_lowrank_ffn_pangu.sh
 ```
 
 By default, it will sequentially:
